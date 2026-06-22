@@ -1,0 +1,52 @@
+<h2 mat-dialog-title>Nouvelle réservation</h2>
+<mat-dialog-content class="dialog-content-fit">
+  <form class="dialog-form" [formGroup]="form">
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Équipement</mat-label>
+      <mat-select formControlName="equipmentId">
+        <mat-option *ngFor="let e of equipment" [value]="e.id">
+          {{ e.name }} — {{ e.availableQuantity }} disponible(s)
+        </mat-option>
+      </mat-select>
+      <mat-error>Sélectionnez un équipement.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field *ngIf="auth.isAdmin" appearance="outline" class="full">
+      <mat-label>Membre</mat-label>
+      <mat-select formControlName="memberId">
+        <mat-option *ngFor="let m of members" [value]="m.id">
+          {{ m.firstName }} {{ m.lastName }}
+        </mat-option>
+      </mat-select>
+      <mat-error>Sélectionnez un membre.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Début</mat-label>
+      <input matInput type="datetime-local" formControlName="startDate" />
+      <mat-error>Date de début obligatoire.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Fin</mat-label>
+      <input matInput type="datetime-local" formControlName="endDate" />
+      <mat-error *ngIf="form.controls.endDate.hasError('required')">Date de fin obligatoire.</mat-error>
+      <mat-error *ngIf="form.controls.endDate.hasError('endBeforeStart')">
+        La fin doit être après le début.
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Motif</mat-label>
+      <textarea matInput rows="3" formControlName="purpose"></textarea>
+      <mat-error>Le motif est obligatoire.</mat-error>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button [mat-dialog-close]="false">Annuler</button>
+  <button mat-flat-button color="primary" (click)="save()" [disabled]="loading">
+    <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
+    <span *ngIf="!loading">Envoyer la demande</span>
+  </button>
+</mat-dialog-actions>

@@ -1,0 +1,58 @@
+<div class="page">
+  <section class="page-hero accent-reservations">
+    <div>
+      <span class="eyebrow">Flux de validation</span>
+      <h1>Réservations</h1>
+      <p>{{ auth.isAdmin ? 'Validez les demandes, contrôlez les conflits et gardez une trace claire des décisions.' : 'Créez une demande et suivez l’état de vos réservations de matériel.' }}</p>
+    </div>
+    <div class="page-actions">
+      <button mat-flat-button color="primary" (click)="open()"><mat-icon>add</mat-icon> Nouvelle réservation</button>
+    </div>
+  </section>
+
+  <section class="metric-strip">
+    <article class="card metric-card"><mat-icon>event_available</mat-icon><div><strong>{{ total }}</strong><span>Total réservations</span></div></article>
+    <article class="card metric-card"><mat-icon>pending_actions</mat-icon><div><strong>{{ pendingCount }}</strong><span>En attente</span></div></article>
+    <article class="card metric-card"><mat-icon>check_circle</mat-icon><div><strong>{{ approvedCount }}</strong><span>Approuvées</span></div></article>
+    <article class="card metric-card"><mat-icon>cancel</mat-icon><div><strong>{{ rejectedCount }}</strong><span>Refusées/annulées</span></div></article>
+  </section>
+
+  <div class="card toolbar-card">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
+      <mat-label>Statut</mat-label>
+      <mat-select panelClass="app-select-panel" [(value)]="status" (selectionChange)="page = 1; load()">
+        <mat-option value="">Tous</mat-option>
+        <mat-option value="PENDING">En attente</mat-option>
+        <mat-option value="APPROVED">Approuvée</mat-option>
+        <mat-option value="REJECTED">Refusée</mat-option>
+        <mat-option value="CANCELLED">Annulée</mat-option>
+      </mat-select>
+    </mat-form-field>
+    <button mat-button *ngIf="status" (click)="status = ''; page = 1; load()">Réinitialiser</button>
+  </div>
+
+  <div class="card table-card" [class.table-loading]="tableLoading && !initialLoading">
+    <div class="skeleton-table" *ngIf="initialLoading" aria-busy="true" aria-label="Chargement des réservations">
+      <div class="skeleton-row" *ngFor="let i of skeletonRows"></div>
+    </div>
+
+    <div class="table-loading-overlay" *ngIf="tableLoading && !initialLoading">
+      <mat-spinner diameter="32"></mat-spinner>
+    </div>
+
+    <div class="table-wrap" *ngIf="!initialLoading && data.length">
+      <table mat-table [dataSource]="dataSource">
+        <ng-container matColumnDef="equipment"><th mat-header-cell *matHeaderCellDef>Équipement</th><td mat-cell *matCellDef="let r"><div class="identity-cell"><span class="mini-avatar equipment"><mat-icon>inventory_2</mat-icon></span><div><strong class="equipment-name" [matTooltip]="r.equipment.name">{{ r.equipment.name }}</strong><div class="muted">{{ r.equipment.inventoryCode }}</div></div></div></td></ng-container>
+        <ng-container matColumnDef="member"><th mat-header-cell *matHeaderCellDef>Membre</th><td mat-cell *matCellDef="let r">{{ r.member.firstName }} {{ r.member.lastName }}</td></ng-container>
+        <ng-container matColumnDef="period"><th mat-header-cell *matHeaderCellDef>Période</th><td mat-cell *matCellDef="let r"><strong>{{ r.startDate | date: 'dd/MM/yyyy HH:mm' }}</strong><div class="muted">au {{ r.endDate | date: 'dd/MM/yyyy HH:mm' }}</div></td></ng-container>
+        <ng-container matColumnDef="purpose"><th mat-header-cell *matHeaderCellDef>Motif</th><td mat-cell *matCellDef="let r"><span class="purpose-cell" [matTooltip]="r.purpose">{{ r.purpose }}</span></td></ng-container>
+        <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>Statut</th><td mat-cell *matCellDef="let r"><span class="status" [class.status-warning]="r.status === 'PENDING'" [class.status-success]="r.status === 'APPROVED'" [class.status-danger]="r.status === 'REJECTED'" [class.status-muted]="r.status === 'CANCELLED'">{{ statusLabel(r.status) }}</span></td></ng-container>
+        <ng-container matColumnDef="actions"><th mat-header-cell *matHeaderCellDef></th><td mat-cell *matCellDef="let r"><div class="action-buttons"><ng-container *ngIf="auth.isAdmin && r.status === 'PENDING'"><button mat-icon-button color="primary" matTooltip="Approuver" aria-label="Approuver la réservation" (click)="decision(r, statusEnum.APPROVED)"><mat-icon>check_circle</mat-icon></button><button mat-icon-button color="warn" matTooltip="Refuser" aria-label="Refuser la réservation" (click)="decision(r, statusEnum.REJECTED)"><mat-icon>cancel</mat-icon></button></ng-container><button *ngIf="!auth.isAdmin && (r.status === 'PENDING' || r.status === 'APPROVED')" mat-icon-button color="warn" matTooltip="Annuler" aria-label="Annuler la réservation" (click)="cancel(r)"><mat-icon>event_busy</mat-icon></button></div></td></ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+    <div class="empty-state" *ngIf="!initialLoading && !tableLoading && !data.length"><mat-icon>event_busy</mat-icon><h3>Aucune réservation trouvée</h3><p>Créez une demande ou changez le filtre de statut.</p></div>
+    <mat-paginator *ngIf="total > 0 && !initialLoading" [length]="total" [pageSize]="limit" [pageIndex]="page - 1" [pageSizeOptions]="[5, 10, 25]" (page)="pageChange($event)"></mat-paginator>
+  </div>
+</div>

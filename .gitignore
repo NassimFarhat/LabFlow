@@ -1,0 +1,24 @@
+# Dependencies and builds
+**/node_modules/
+**/dist/
+**/coverage/
+**/.angular/
+
+# Environment files
+.env
+**/.env
+!**/.env.example
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+
+# Firebase (keep .firebaserc.example)
+.firebaserc
+.firebase/

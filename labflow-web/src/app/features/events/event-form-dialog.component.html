@@ -1,0 +1,61 @@
+<h2 mat-dialog-title>{{ data ? 'Modifier' : 'Nouvel' }} événement</h2>
+<mat-dialog-content class="dialog-content-fit">
+  <form class="event-form-grid" [formGroup]="form">
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Titre</mat-label>
+      <input matInput formControlName="title" />
+      <mat-error>Le titre est obligatoire.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Début</mat-label>
+      <input matInput type="datetime-local" formControlName="startDate" />
+      <mat-error>Date de début obligatoire.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Fin</mat-label>
+      <input matInput type="datetime-local" formControlName="endDate" />
+      <mat-error *ngIf="form.controls.endDate.hasError('required')">Date de fin obligatoire.</mat-error>
+      <mat-error *ngIf="form.controls.endDate.hasError('endBeforeStart')">
+        La fin doit être après le début.
+      </mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Lieu</mat-label>
+      <input matInput formControlName="location" />
+      <mat-error>Le lieu est obligatoire.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Capacité</mat-label>
+      <input matInput type="number" min="1" formControlName="capacity" />
+      <mat-error *ngIf="form.controls.capacity.hasError('required')">Capacité obligatoire.</mat-error>
+      <mat-error *ngIf="form.controls.capacity.hasError('min')">La capacité doit être supérieure à 0.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Statut</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="PLANNED">Planifié</mat-option>
+        <mat-option value="ONGOING">En cours</mat-option>
+        <mat-option value="COMPLETED">Terminé</mat-option>
+        <mat-option value="CANCELLED">Annulé</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Description</mat-label>
+      <textarea matInput rows="3" formControlName="description"></textarea>
+      <mat-error>La description est obligatoire.</mat-error>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button [mat-dialog-close]="false">Annuler</button>
+  <button mat-flat-button color="primary" (click)="save()" [disabled]="loading">
+    <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
+    <span *ngIf="!loading">Enregistrer</span>
+  </button>
+</mat-dialog-actions>

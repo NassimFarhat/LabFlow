@@ -1,0 +1,98 @@
+name: labflow
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: labflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-labflow_db}
+      POSTGRES_USER: ${POSTGRES_USER:-labflow_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-labflow_password}
+    ports:
+      - "5433:5432"
+    volumes:
+      - labflow_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks:
+      - labflow-network
+
+  api:
+    build:
+      context: ./labflow-api
+      dockerfile: Dockerfile
+      args:
+        NODE_VERSION: "22.22.3"
+    image: labflow-api:1.0.0
+    container_name: labflow-api
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
+      JWT_SECRET: ${JWT_SECRET:-replace-this-secret-before-production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: ${POSTGRES_USER:-labflow_user}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-labflow_password}
+      DB_DATABASE: ${POSTGRES_DB:-labflow_db}
+      DB_SYNCHRONIZE: "true"
+      DB_LOGGING: "false"
+      SEED_RESET: ${SEED_RESET:-true}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@iit.tn}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-LabFlow@2026}
+      SEED_ADMIN_FIRST_NAME: ${SEED_ADMIN_FIRST_NAME:-Responsable}
+      SEED_ADMIN_LAST_NAME: ${SEED_ADMIN_LAST_NAME:-Laboratoire}
+      SEED_LAB_DATA: ${SEED_LAB_DATA:-true}
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - labflow-network
+
+  web:
+    build:
+      context: ./labflow-web
+      dockerfile: Dockerfile
+      args:
+        NODE_VERSION: "22.22.3"
+    image: labflow-web:1.0.0
+    container_name: labflow-web
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - labflow-network
+
+volumes:
+  labflow_postgres_data:
+    name: labflow_postgres_data
+
+networks:
+  labflow-network:
+    name: labflow-network
+    driver: bridge

@@ -1,0 +1,58 @@
+<h2 mat-dialog-title>{{ data ? 'Modifier' : 'Nouvel' }} équipement</h2>
+<mat-dialog-content class="dialog-content-fit">
+  <form class="dialog-form" [formGroup]="form">
+    <mat-form-field appearance="outline">
+      <mat-label>Nom</mat-label>
+      <input matInput formControlName="name" />
+      <mat-error>Le nom est obligatoire.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Code inventaire</mat-label>
+      <input matInput formControlName="inventoryCode" />
+      <mat-error>Le code inventaire est obligatoire.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Catégorie</mat-label>
+      <mat-select formControlName="categoryId">
+        <mat-option *ngFor="let c of categories" [value]="c.id">{{ c.name }}</mat-option>
+      </mat-select>
+      <mat-error>Sélectionnez une catégorie.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Quantité</mat-label>
+      <input matInput type="number" min="1" formControlName="quantity" />
+      <mat-error *ngIf="form.controls.quantity.hasError('required')">Quantité obligatoire.</mat-error>
+      <mat-error *ngIf="form.controls.quantity.hasError('min')">La quantité doit être supérieure à 0.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Emplacement</mat-label>
+      <input matInput formControlName="location" />
+      <mat-error>L'emplacement est obligatoire.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Statut</mat-label>
+      <mat-select formControlName="status">
+        <mat-option value="AVAILABLE">Disponible</mat-option>
+        <mat-option value="MAINTENANCE">Maintenance</mat-option>
+        <mat-option value="OUT_OF_SERVICE">Hors service</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="full">
+      <mat-label>Description</mat-label>
+      <textarea matInput rows="3" formControlName="description"></textarea>
+    </mat-form-field>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button [mat-dialog-close]="false">Annuler</button>
+  <button mat-flat-button color="primary" (click)="save()" [disabled]="loading">
+    <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
+    <span *ngIf="!loading">Enregistrer</span>
+  </button>
+</mat-dialog-actions>

@@ -1,0 +1,388 @@
+<div class="page dashboard-page">
+  <section class="command-hero">
+    <div class="hero-copy">
+      <span class="eyebrow">Centre de pilotage</span>
+      <h1>Bonjour, {{ greetingName }}</h1>
+      <p *ngIf="auth.isAdmin">
+        Suivez les ressources, les décisions administratives et l’activité du laboratoire en temps
+        réel.
+      </p>
+      <p *ngIf="!auth.isAdmin">
+        Consultez vos réservations, la disponibilité du matériel et les prochains événements du
+        laboratoire.
+      </p>
+      <div class="hero-actions">
+        <a mat-flat-button color="primary" routerLink="/reservations">
+          <mat-icon>event_available</mat-icon>
+          {{ auth.isAdmin ? 'Traiter les réservations' : 'Mes réservations' }}
+        </a>
+        <a mat-stroked-button routerLink="/equipment">
+          <mat-icon>inventory_2</mat-icon>
+          {{ auth.isAdmin ? 'Voir le catalogue' : 'Catalogue matériel' }}
+        </a>
+        <a *ngIf="!auth.isAdmin" mat-stroked-button routerLink="/events">
+          <mat-icon>calendar_month</mat-icon>
+          Événements
+        </a>
+      </div>
+    </div>
+    <div class="hero-panel">
+      <span>Aujourd’hui</span>
+      <strong>{{ today | date: 'EEEE d MMMM y' }}</strong>
+      <small>Session : {{ auth.roleLabel(auth.user?.role) }}</small>
+    </div>
+  </section>
+
+  <section class="skeleton-dashboard" *ngIf="loading" aria-busy="true" aria-label="Chargement du tableau de bord">
+    <div class="skeleton-stats">
+      <div class="skeleton-block" *ngFor="let i of skeletonItems"></div>
+    </div>
+    <div class="skeleton-stats skeleton-stats-secondary">
+      <div class="skeleton-block skeleton-kpi" *ngFor="let i of skeletonItems"></div>
+    </div>
+    <div class="dashboard-grid cockpit-grid">
+      <div class="skeleton-block skeleton-chart"></div>
+      <div class="skeleton-block skeleton-donut"></div>
+      <div class="skeleton-block skeleton-donut"></div>
+    </div>
+  </section>
+
+  <section class="card dashboard-error" *ngIf="!loading && loadError">
+    <mat-icon>cloud_off</mat-icon>
+    <div>
+      <h2>Impossible de charger les indicateurs</h2>
+      <p>Vérifiez que l'API est démarrée, puis réessayez.</p>
+      <button mat-flat-button color="primary" (click)="fetch()">Réessayer</button>
+    </div>
+  </section>
+
+  <ng-container *ngIf="!loading && !loadError && data">
+    <section class="empty-onboarding card" *ngIf="isEmptyLab">
+      <mat-icon>inventory</mat-icon>
+      <div>
+        <h2>Configurez votre laboratoire</h2>
+        <p>
+          La base est vide. Commencez par créer des catégories et des équipements, puis
+          enregistrez les membres et les utilisateurs qui pourront réserver du matériel.
+        </p>
+        <div class="hero-actions" *ngIf="auth.isAdmin">
+          <a mat-flat-button color="primary" routerLink="/categories">
+            <mat-icon>category</mat-icon>
+            Créer une catégorie
+          </a>
+          <a mat-stroked-button routerLink="/members">
+            <mat-icon>groups</mat-icon>
+            Ajouter des membres
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-grid premium-stats" *ngIf="auth.isAdmin">
+      <article class="stat-card primary-stat">
+        <div class="stat-icon blue"><mat-icon>groups</mat-icon></div>
+        <div>
+          <span>Membres actifs</span>
+          <strong>{{ data.cards.activeMembers }}</strong>
+          <small>{{ data.cards.members }} membres enregistrés</small>
+        </div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-icon teal"><mat-icon>inventory_2</mat-icon></div>
+        <div>
+          <span>Disponibilité</span>
+          <strong>{{ data.availabilityRate }}%</strong>
+          <small>{{ data.cards.availableEquipment }} / {{ data.cards.equipment }} équipements</small>
+        </div>
+      </article>
+      <article class="stat-card alert-stat">
+        <div class="stat-icon amber"><mat-icon>pending_actions</mat-icon></div>
+        <div>
+          <span>Demandes en attente</span>
+          <strong>{{ data.cards.pendingReservations }}</strong>
+          <small>Réservations à valider</small>
+        </div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-icon violet"><mat-icon>event</mat-icon></div>
+        <div>
+          <span>Événements à venir</span>
+          <strong>{{ data.cards.upcomingEvents }}</strong>
+          <small>Sessions planifiées</small>
+        </div>
+      </article>
+    </section>
+
+    <section class="stats-grid premium-stats user-stats" *ngIf="!auth.isAdmin">
+      <article class="stat-card primary-stat">
+        <div class="stat-icon blue"><mat-icon>event_available</mat-icon></div>
+        <div>
+          <span>Mes réservations</span>
+          <strong>{{ data.cards.totalReservations }}</strong>
+          <small>Total de vos demandes</small>
+        </div>
+      </article>
+      <article class="stat-card alert-stat">
+        <div class="stat-icon amber"><mat-icon>pending_actions</mat-icon></div>
+        <div>
+          <span>En attente</span>
+          <strong>{{ data.cards.pendingReservations }}</strong>
+          <small>En cours de validation</small>
+        </div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-icon teal"><mat-icon>check_circle</mat-icon></div>
+        <div>
+          <span>Approuvées</span>
+          <strong>{{ data.cards.approvedReservations }}</strong>
+          <small>Réservations confirmées</small>
+        </div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-icon violet"><mat-icon>event</mat-icon></div>
+        <div>
+          <span>Événements à venir</span>
+          <strong>{{ data.cards.upcomingEvents }}</strong>
+          <small>Sessions planifiées</small>
+        </div>
+      </article>
+    </section>
+
+    <section class="metric-strip dashboard-secondary-kpis" *ngIf="auth.isAdmin">
+      <article class="card metric-card">
+        <mat-icon>event_available</mat-icon>
+        <div>
+          <strong>{{ data.cards.totalReservations }}</strong>
+          <span>Réservations totales</span>
+        </div>
+      </article>
+      <article class="card metric-card">
+        <mat-icon>thumb_up</mat-icon>
+        <div>
+          <strong>{{ data.approvalRate }}%</strong>
+          <span>Taux d'approbation</span>
+        </div>
+      </article>
+      <article class="card metric-card">
+        <mat-icon>category</mat-icon>
+        <div>
+          <strong>{{ data.cards.categories }}</strong>
+          <span>Catégories actives</span>
+        </div>
+      </article>
+      <article class="card metric-card">
+        <mat-icon>groups</mat-icon>
+        <div>
+          <strong>{{ data.cards.eventOccupancyRate }}%</strong>
+          <span>Remplissage événements</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="dashboard-grid cockpit-grid" [class.user-cockpit]="!auth.isAdmin">
+      <article class="card analytics-card main-chart-card" [class.user-main-chart]="!auth.isAdmin">
+        <div class="card-heading">
+          <div>
+            <span class="section-label">Tendance</span>
+            <h2>{{ auth.isAdmin ? 'Activité des réservations' : 'Mon activité de réservation' }}</h2>
+            <p>{{ auth.isAdmin ? 'Volumes mensuels et statuts sur les six derniers mois.' : 'Vos demandes sur les six derniers mois.' }}</p>
+          </div>
+          <a mat-button routerLink="/reservations">{{ auth.isAdmin ? 'Voir l’historique' : 'Mes réservations' }}</a>
+        </div>
+
+        <div class="line-chart" aria-label="Graphique d'activité des réservations">
+          <div class="chart-empty" *ngIf="!hasChartData">
+            <mat-icon>insert_chart</mat-icon>
+            <p>Aucune réservation sur la période affichée.</p>
+          </div>
+          <ng-container *ngIf="hasChartData">
+            <svg viewBox="0 0 500 170" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="reservationLine" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#2563eb"></stop>
+                <stop offset="1" stop-color="#0f766e"></stop>
+              </linearGradient>
+              <linearGradient id="reservationArea" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#2563eb" stop-opacity="0.18"></stop>
+                <stop offset="1" stop-color="#2563eb" stop-opacity="0"></stop>
+              </linearGradient>
+            </defs>
+            <path class="chart-grid-line" d="M0 30 H500 M0 75 H500 M0 120 H500"></path>
+            <path class="chart-area" [attr.d]="areaPath"></path>
+            <polyline class="chart-line" [attr.points]="primaryLinePoints"></polyline>
+          </svg>
+          <div class="chart-points">
+            <div class="month-point" *ngFor="let point of data.reservationSeries">
+              <span>{{ point.label }}</span>
+              <strong>{{ point.total }}</strong>
+            </div>
+          </div>
+          </ng-container>
+        </div>
+
+        <div class="bar-chart" *ngIf="hasChartData && auth.isAdmin" aria-label="Histogramme mensuel des réservations">
+          <div class="bar-col" *ngFor="let point of data.reservationSeries">
+            <div class="bar-track">
+              <span class="bar-fill" [style.height.%]="barHeight(point.total)"></span>
+            </div>
+            <small>{{ point.label }}</small>
+            <strong>{{ point.total }}</strong>
+          </div>
+        </div>
+
+        <div class="stacked-months" *ngIf="auth.isAdmin">
+          <div class="stack-row" *ngFor="let point of data.reservationSeries">
+            <span class="stack-label">{{ point.label }}</span>
+            <div class="stack-track">
+              <span class="stack-approved" [style.width.%]="percentage(point.approved, point.total)"></span>
+              <span class="stack-pending" [style.width.%]="percentage(point.pending, point.total)"></span>
+              <span class="stack-rejected" [style.width.%]="percentage(point.rejected, point.total)"></span>
+              <span class="stack-cancelled" [style.width.%]="percentage(point.cancelled, point.total)"></span>
+            </div>
+            <strong>{{ point.total }}</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="card analytics-card decision-card">
+        <div class="card-heading compact">
+          <div>
+            <span class="section-label">Décisions</span>
+            <h2>{{ auth.isAdmin ? 'Statuts des réservations' : 'Mes réservations par statut' }}</h2>
+          </div>
+        </div>
+        <div class="donut big-donut" [class.donut-empty]="totalReservationStatus <= 1 && data.cards.totalReservations === 0" [style.background]="'conic-gradient(' + statusGradient + ')'"><div>
+          <strong>{{ auth.isAdmin ? data.approvalRate + '%' : data.cards.approvedReservations }}</strong>
+          <span>{{ auth.isAdmin ? 'approbation' : 'approuvées' }}</span>
+        </div></div>
+        <div class="legend-list">
+          <div class="legend-item" *ngFor="let item of data.reservationStatus; trackBy: trackByLabel">
+            <span class="status" [ngClass]="statusClass(item.status)">{{ item.label }}</span>
+            <strong>{{ item.value }}</strong>
+          </div>
+        </div>
+      </article>
+
+      <article class="card analytics-card decision-card" *ngIf="auth.isAdmin">
+        <div class="card-heading compact">
+          <div>
+            <span class="section-label">Parc matériel</span>
+            <h2>État des équipements</h2>
+          </div>
+          <a mat-button routerLink="/equipment">Catalogue</a>
+        </div>
+        <div class="donut big-donut" [class.donut-empty]="data.cards.equipment === 0" [style.background]="'conic-gradient(' + equipmentStatusGradient + ')'"><div>
+          <strong>{{ data.availabilityRate }}%</strong>
+          <span>disponibles</span>
+        </div></div>
+        <div class="legend-list">
+          <div class="legend-item" *ngFor="let item of data.equipmentStatus; trackBy: trackByLabel">
+            <span class="status" [ngClass]="statusClass(item.status)">{{ item.label }}</span>
+            <strong>{{ item.value }}</strong>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="dashboard-grid secondary-grid" *ngIf="auth.isAdmin">
+      <article class="card analytics-card">
+        <div class="card-heading compact">
+          <div>
+            <span class="section-label">Catalogue</span>
+            <h2>Équipements par catégorie</h2>
+            <p>Répartition du stock et disponibilité par famille.</p>
+          </div>
+        </div>
+        <div class="category-bars">
+          <div class="empty-state compact" *ngIf="!data.equipmentByCategory.length">
+            <mat-icon>category</mat-icon>
+            <p>Aucune catégorie d’équipement enregistrée.</p>
+          </div>
+          <div class="category-bar" *ngFor="let item of data.equipmentByCategory; trackBy: trackByLabel">
+            <div class="category-meta">
+              <span><mat-icon>{{ item.icon || 'category' }}</mat-icon>{{ item.label }}</span>
+              <strong>{{ item.available || 0 }} / {{ item.value }}</strong>
+            </div>
+            <div class="horizontal-track">
+              <span [style.width.%]="categoryPercent(item.value)"></span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card analytics-card">
+        <div class="card-heading compact">
+          <div>
+            <span class="section-label">Alertes</span>
+            <h2>Priorités opérationnelles</h2>
+            <p>Actions à vérifier avant la prochaine séance.</p>
+          </div>
+        </div>
+        <div class="alerts-list">
+          <div class="alert-item" *ngFor="let alert of data.alerts" [class]="'alert-item ' + alert.type">
+            <mat-icon>{{ alert.type === 'danger' ? 'report' : alert.type === 'warning' ? 'priority_high' : alert.type === 'success' ? 'verified' : 'info' }}</mat-icon>
+            <div>
+              <strong>{{ alert.title }}</strong>
+              <span>{{ alert.message }}</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="dashboard-grid timeline-grid">
+      <article class="card analytics-card timeline-card">
+        <div class="card-heading compact">
+          <div>
+            <span class="section-label">{{ auth.isAdmin ? 'Traçabilité' : 'Suivi' }}</span>
+            <h2>{{ auth.isAdmin ? 'Dernières réservations' : 'Mes dernières réservations' }}</h2>
+          </div>
+          <a mat-button routerLink="/reservations">{{ auth.isAdmin ? 'Ouvrir' : 'Voir tout' }}</a>
+        </div>
+        <div class="timeline-list">
+          <div class="empty-state compact" *ngIf="!data.recentReservations.length">
+            <mat-icon>event_busy</mat-icon>
+            <p *ngIf="auth.isAdmin">Aucune réservation enregistrée pour le moment.</p>
+            <p *ngIf="!auth.isAdmin">Vous n'avez pas encore créé de réservation.</p>
+          </div>
+          <div class="timeline-item" *ngFor="let item of data.recentReservations">
+            <div class="timeline-dot" [ngClass]="statusClass(item.status)"></div>
+            <div>
+              <strong>{{ item.equipmentName }}</strong>
+              <span><ng-container *ngIf="auth.isAdmin">{{ item.memberName }} · </ng-container>{{ item.purpose }}</span>
+              <small>{{ item.startDate | date: 'dd/MM/yyyy HH:mm' }}</small>
+            </div>
+            <span class="status" [ngClass]="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card analytics-card timeline-card">
+        <div class="card-heading compact">
+          <div>
+            <span class="section-label">Agenda</span>
+            <h2>Événements proches</h2>
+          </div>
+          <a mat-button routerLink="/events">Voir</a>
+        </div>
+        <div class="event-agenda">
+          <div class="empty-state compact" *ngIf="!data.upcomingEvents.length">
+            <mat-icon>event</mat-icon>
+            <p>Aucun événement planifié.</p>
+          </div>
+          <div class="event-agenda-item" *ngFor="let event of data.upcomingEvents">
+            <div class="event-date">
+              <strong>{{ event.startDate | date: 'dd' }}</strong>
+              <span>{{ event.startDate | date: 'MMM' }}</span>
+            </div>
+            <div>
+              <strong>{{ event.title }}</strong>
+              <span><mat-icon>location_on</mat-icon>{{ event.location }}</span>
+              <small>{{ event.participantsCount }} / {{ event.capacity }} participants</small>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </ng-container>
+</div>

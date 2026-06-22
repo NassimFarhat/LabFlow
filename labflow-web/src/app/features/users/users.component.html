@@ -1,0 +1,48 @@
+<div class="page">
+  <section class="page-hero accent-users">
+    <div>
+      <span class="eyebrow">Sécurité & accès</span>
+      <h1>Utilisateurs</h1>
+      <p>Gérez les comptes, les rôles, les statuts et le lien entre un utilisateur applicatif et un membre du laboratoire.</p>
+    </div>
+    <div class="page-actions"><button mat-flat-button color="primary" (click)="open()"><mat-icon>person_add</mat-icon> Nouvel utilisateur</button></div>
+  </section>
+
+  <section class="metric-strip">
+    <article class="card metric-card"><mat-icon>manage_accounts</mat-icon><div><strong>{{ total }}</strong><span>Comptes</span></div></article>
+    <article class="card metric-card"><mat-icon>admin_panel_settings</mat-icon><div><strong>{{ adminCount }}</strong><span>Admins sur la page</span></div></article>
+    <article class="card metric-card"><mat-icon>verified_user</mat-icon><div><strong>{{ activeCount }}</strong><span>Actifs</span></div></article>
+    <article class="card metric-card"><mat-icon>link</mat-icon><div><strong>{{ linkedCount }}</strong><span>Liés à un membre</span></div></article>
+  </section>
+
+  <div class="card toolbar-card">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field"><mat-label>Rechercher</mat-label><mat-icon matPrefix>search</mat-icon><input matInput #q [value]="search" (keyup.enter)="search = q.value; page = 1; load()" /></mat-form-field>
+    <button mat-flat-button color="primary" class="toolbar-search-btn" (click)="search = q.value; page = 1; load()">Rechercher</button>
+    <button mat-button *ngIf="search" (click)="search = ''; page = 1; load()">Réinitialiser</button>
+  </div>
+
+  <div class="card table-card" [class.table-loading]="tableLoading && !initialLoading">
+    <div class="skeleton-table" *ngIf="initialLoading" aria-busy="true" aria-label="Chargement des utilisateurs">
+      <div class="skeleton-row" *ngFor="let i of skeletonRows"></div>
+    </div>
+
+    <div class="table-loading-overlay" *ngIf="tableLoading && !initialLoading">
+      <mat-spinner diameter="32"></mat-spinner>
+    </div>
+
+    <div class="table-wrap" *ngIf="!initialLoading && data.length">
+      <table mat-table [dataSource]="dataSource">
+        <ng-container matColumnDef="user"><th mat-header-cell *matHeaderCellDef>Utilisateur</th><td mat-cell *matCellDef="let u"><div class="identity-cell"><span class="mini-avatar">{{ u.firstName.charAt(0) }}{{ u.lastName.charAt(0) }}</span><div><strong>{{ u.firstName }} {{ u.lastName }}</strong><div class="muted">{{ u.email }}</div></div></div></td></ng-container>
+        <ng-container matColumnDef="role"><th mat-header-cell *matHeaderCellDef>Rôle</th><td mat-cell *matCellDef="let u"><span class="status" [class.status-info]="u.role === 'USER'" [class.status-warning]="u.role === 'ADMIN'">{{ roleLabel(u.role) }}</span></td></ng-container>
+        <ng-container matColumnDef="member"><th mat-header-cell *matHeaderCellDef>Membre lié</th><td mat-cell *matCellDef="let u">{{ u.member ? u.member.firstName + ' ' + u.member.lastName : '—' }}</td></ng-container>
+        <ng-container matColumnDef="status"><th mat-header-cell *matHeaderCellDef>Statut</th><td mat-cell *matCellDef="let u"><span class="status" [class.status-success]="u.isActive" [class.status-danger]="!u.isActive">{{ u.isActive ? 'Actif' : 'Désactivé' }}</span></td></ng-container>
+        <ng-container matColumnDef="createdAt"><th mat-header-cell *matHeaderCellDef>Création</th><td mat-cell *matCellDef="let u">{{ u.createdAt | date: 'dd/MM/yyyy' }}</td></ng-container>
+        <ng-container matColumnDef="actions"><th mat-header-cell *matHeaderCellDef></th><td mat-cell *matCellDef="let u"><div class="action-buttons"><button mat-icon-button matTooltip="Modifier" aria-label="Modifier l'utilisateur" (click)="open(u)"><mat-icon>edit</mat-icon></button><button mat-icon-button [color]="u.isActive ? 'warn' : 'primary'" matTooltip="Changer le statut" aria-label="Changer le statut" (click)="toggle(u)"><mat-icon>{{ u.isActive ? 'person_off' : 'person_check' }}</mat-icon></button></div></td></ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+    <div class="empty-state" *ngIf="!initialLoading && !tableLoading && !data.length"><mat-icon>manage_accounts</mat-icon><h3>Aucun utilisateur trouvé</h3><p>Créez un compte administrateur ou utilisateur.</p></div>
+    <mat-paginator *ngIf="total > 0 && !initialLoading" [length]="total" [pageSize]="limit" [pageIndex]="page - 1" [pageSizeOptions]="[5, 10, 25]" (page)="pageChange($event)"></mat-paginator>
+  </div>
+</div>

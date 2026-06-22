@@ -1,0 +1,98 @@
+<mat-sidenav-container class="shell">
+  <mat-sidenav
+    #sidenav
+    class="sidebar"
+    [class.collapsed]="collapsed && !mobile"
+    [mode]="mobile ? 'over' : 'side'"
+    [opened]="!mobile"
+  >
+    <div class="brand">
+      <div class="brand-mark"><mat-icon>science</mat-icon></div>
+      <div class="brand-copy">
+        <strong>LabFlow</strong>
+        <span>Gestion du laboratoire</span>
+      </div>
+    </div>
+
+    <nav aria-label="Navigation principale">
+      <a
+        *ngFor="let item of visibleNav"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: item.route === '/dashboard' }"
+        [matTooltip]="collapsed && !mobile ? item.label : ''"
+        matTooltipPosition="right"
+        (click)="mobile && sidenav.close()"
+      >
+        <mat-icon>{{ item.icon }}</mat-icon>
+        <span class="nav-label">{{ item.label }}</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="help-card">
+        <span class="help-icon"><mat-icon>sync</mat-icon></span>
+        <strong class="footer-name">{{ auth.user?.firstName }} {{ auth.user?.lastName }}</strong>
+        <span class="footer-meta">{{ auth.roleLabel(auth.user?.role) }} · Données synchronisées</span>
+      </div>
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+    <mat-toolbar class="topbar">
+      <button
+        mat-icon-button
+        *ngIf="mobile"
+        (click)="sidenav.toggle()"
+        aria-label="Ouvrir le menu"
+      >
+        <mat-icon>menu</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        *ngIf="!mobile"
+        (click)="toggleCollapse()"
+        [attr.aria-label]="collapsed ? 'Étendre le menu' : 'Réduire le menu'"
+      >
+        <mat-icon>{{ collapsed ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+      </button>
+      <div class="topbar-title">
+        <strong>Gestion du laboratoire</strong>
+        <span *ngIf="auth.isAdmin">Ressources · Réservations · Événements</span>
+        <span *ngIf="!auth.isAdmin">Mes réservations · Catalogue · Événements</span>
+      </div>
+      <span class="spacer"></span>
+      <button mat-button [matMenuTriggerFor]="userMenu" class="user-button" aria-label="Menu utilisateur">
+        <span class="avatar">
+          {{ auth.user?.firstName?.charAt(0) }}{{ auth.user?.lastName?.charAt(0) }}
+        </span>
+        <span class="user-copy">
+          <strong>{{ auth.user?.firstName }} {{ auth.user?.lastName }}</strong>
+          <small>{{ auth.roleLabel(auth.user?.role) }}</small>
+        </span>
+        <mat-icon>expand_more</mat-icon>
+      </button>
+      <mat-menu #userMenu="matMenu" class="user-menu-panel" xPosition="before">
+        <button mat-menu-item disabled>
+          <mat-icon>mail</mat-icon>
+          <span>{{ auth.user?.email }}</span>
+        </button>
+        <button mat-menu-item disabled>
+          <mat-icon>verified_user</mat-icon>
+          <span>{{ auth.roleLabel(auth.user?.role) }}</span>
+        </button>
+        <mat-divider></mat-divider>
+        <button mat-menu-item *ngIf="auth.isAdmin" (click)="openApiDocs()">
+          <mat-icon>api</mat-icon>
+          <span>Documentation API</span>
+        </button>
+        <button mat-menu-item (click)="logout()">
+          <mat-icon>logout</mat-icon>
+          <span>Déconnexion</span>
+        </button>
+      </mat-menu>
+    </mat-toolbar>
+
+    <main><router-outlet></router-outlet></main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

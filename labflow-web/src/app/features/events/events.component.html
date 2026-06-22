@@ -1,0 +1,60 @@
+<div class="page">
+  <section class="page-hero accent-events">
+    <div>
+      <span class="eyebrow">Agenda du laboratoire</span>
+      <h1>Événements</h1>
+      <p>Planifiez les ateliers, suivez les inscriptions et mettez en valeur les activités du laboratoire.</p>
+    </div>
+    <div class="page-actions">
+      <button *ngIf="auth.isAdmin" mat-flat-button color="primary" (click)="open()"><mat-icon>add</mat-icon> Nouvel événement</button>
+    </div>
+  </section>
+
+  <section class="metric-strip">
+    <article class="card metric-card"><mat-icon>date_range</mat-icon><div><strong>{{ thisWeekCount }}</strong><span>Cette semaine</span></div></article>
+    <article class="card metric-card"><mat-icon>event_available</mat-icon><div><strong>{{ plannedCount }}</strong><span>Planifiés</span></div></article>
+    <article class="card metric-card"><mat-icon>percent</mat-icon><div><strong>{{ avgOccupancy }}%</strong><span>Taux de remplissage</span></div></article>
+    <article class="card metric-card"><mat-icon>groups</mat-icon><div><strong>{{ participantsCount }}</strong><span>Inscriptions</span></div></article>
+  </section>
+
+  <div class="card toolbar-card">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
+      <mat-label>Rechercher un événement</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput #q [value]="search" (keyup.enter)="search = q.value; load()" />
+    </mat-form-field>
+    <button mat-flat-button color="primary" class="toolbar-search-btn" (click)="search = q.value; load()">Rechercher</button>
+    <button mat-button *ngIf="search" (click)="search = ''; load()">Réinitialiser</button>
+  </div>
+
+  <div class="skeleton-cards" *ngIf="loading" aria-busy="true" aria-label="Chargement des événements">
+    <div class="skeleton-block skeleton-card" *ngFor="let i of skeletonItems"></div>
+  </div>
+
+  <div class="events-grid" *ngIf="!loading">
+    <article class="card event-card" *ngFor="let item of data">
+      <div class="event-date"><strong>{{ item.startDate | date: 'dd' }}</strong><span>{{ item.startDate | date: 'MMM' }}</span></div>
+      <div class="event-content">
+        <div class="event-top">
+          <span class="status" [class.status-info]="item.status === 'PLANNED'" [class.status-success]="item.status === 'COMPLETED'" [class.status-warning]="item.status === 'ONGOING'" [class.status-danger]="item.status === 'CANCELLED'">{{ statusLabel(item.status) }}</span>
+          <div *ngIf="auth.isAdmin">
+            <button mat-icon-button [matMenuTriggerFor]="actionsMenu" (click)="selected = item" aria-label="Actions événement">
+              <mat-icon>more_vert</mat-icon>
+            </button>
+          </div>
+        </div>
+        <h3>{{ item.title }}</h3>
+        <p>{{ item.description }}</p>
+        <div class="event-progress"><div><span [style.width.%]="capacityPercent(item)"></span></div><strong>{{ item.participants.length }} / {{ item.capacity }}</strong></div>
+        <div class="event-meta"><span><mat-icon>schedule</mat-icon>{{ item.startDate | date: 'dd/MM/yyyy HH:mm' }} – {{ item.endDate | date: 'HH:mm' }}</span><span><mat-icon>location_on</mat-icon>{{ item.location }}</span></div>
+        <button *ngIf="!auth.isAdmin && auth.user?.member" mat-stroked-button color="primary" (click)="toggleJoin(item)">{{ joined(item) ? 'Se désinscrire' : 'Participer' }}</button>
+      </div>
+    </article>
+    <div class="card empty-state grid-empty" *ngIf="!data.length"><mat-icon>event_busy</mat-icon><h3>Aucun événement disponible</h3><p>Créez un premier atelier ou élargissez votre recherche.</p></div>
+  </div>
+
+  <mat-menu #actionsMenu="matMenu">
+    <button mat-menu-item (click)="open(selected)"><mat-icon>edit</mat-icon>Modifier</button>
+    <button mat-menu-item (click)="remove(selected)"><mat-icon>delete</mat-icon>Supprimer</button>
+  </mat-menu>
+</div>

@@ -1,0 +1,51 @@
+<div class="login-page">
+  <section class="login-visual">
+    <div class="visual-content">
+      <div class="logo"><mat-icon>science</mat-icon><span>LabFlow</span></div>
+      <div class="hero">
+        <span class="eyebrow">Plateforme de gestion du laboratoire</span>
+        <h1>Réservations, équipements et événements sous contrôle.</h1>
+        <p>
+          Centralisez le matériel, validez les demandes de réservation et suivez
+          l’activité du laboratoire à partir de données réelles enregistrées en base.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-card">
+      <div class="mobile-logo"><mat-icon>science</mat-icon><strong>LabFlow</strong></div>
+      <span class="badge">Accès sécurisé JWT</span>
+      <h2>Connexion</h2>
+      <p>Identifiez-vous avec votre compte administrateur ou utilisateur.</p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <mat-form-field appearance="outline">
+          <mat-label>Adresse e-mail</mat-label>
+          <mat-icon matPrefix>mail</mat-icon>
+          <input matInput type="email" formControlName="email" autocomplete="email" />
+          <mat-error>Entrez une adresse e-mail valide.</mat-error>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Mot de passe</mat-label>
+          <mat-icon matPrefix>lock</mat-icon>
+          <input
+            matInput
+            [type]="hidePassword ? 'password' : 'text'"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword">
+            <mat-icon>{{ hidePassword ? 'visibility' : 'visibility_off' }}</mat-icon>
+          </button>
+          <mat-error>Minimum 8 caractères.</mat-error>
+        </mat-form-field>
+        <button mat-flat-button color="primary" class="submit" type="submit" [disabled]="loading">
+          <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
+          <span *ngIf="!loading">Se connecter</span>
+        </button>
+      </form>
+    </div>
+  </section>
+</div>

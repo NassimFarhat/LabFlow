@@ -1,0 +1,46 @@
+<div class="page">
+  <section class="page-hero accent-categories">
+    <div>
+      <span class="eyebrow">Catalogue structuré</span>
+      <h1>Catégories</h1>
+      <p>Organisez les familles de ressources afin de faciliter la recherche, la réservation et le suivi du stock.</p>
+    </div>
+    <div class="page-actions">
+      <button mat-flat-button color="primary" (click)="open()"><mat-icon>add</mat-icon> Nouvelle catégorie</button>
+    </div>
+  </section>
+
+  <section class="metric-strip">
+    <article class="card metric-card"><mat-icon>category</mat-icon><div><strong>{{ data.length }}</strong><span>Catégories</span></div></article>
+    <article class="card metric-card"><mat-icon>inventory_2</mat-icon><div><strong>{{ equipmentTotal }}</strong><span>Équipements liés</span></div></article>
+    <article class="card metric-card"><mat-icon>verified</mat-icon><div><strong>{{ populatedCategories }}</strong><span>Catégories utilisées</span></div></article>
+    <article class="card metric-card"><mat-icon>schema</mat-icon><div><strong>1:N</strong><span>Relation catégorie-équipement</span></div></article>
+  </section>
+
+  <div class="skeleton-cards" *ngIf="loading" aria-busy="true" aria-label="Chargement des catégories">
+    <div class="skeleton-block skeleton-card" *ngFor="let i of [1,2,3]"></div>
+  </div>
+  <div class="category-grid" *ngIf="!loading">
+    <article class="card category-card" *ngFor="let item of data">
+      <div class="category-icon"><mat-icon>{{ item.icon }}</mat-icon></div>
+      <div class="category-copy">
+        <h3>{{ item.name }}</h3>
+        <p>{{ item.description || 'Aucune description' }}</p>
+        <span>{{ item.equipment?.length || 0 }} équipement(s)</span>
+      </div>
+      <button mat-icon-button [matMenuTriggerFor]="actionsMenu" (click)="selected = item" aria-label="Actions catégorie">
+        <mat-icon>more_vert</mat-icon>
+      </button>
+    </article>
+    <div class="card empty-state grid-empty" *ngIf="!data.length">
+      <mat-icon>category</mat-icon>
+      <h3>Aucune catégorie</h3>
+      <p>Créez une première catégorie pour structurer le catalogue.</p>
+    </div>
+  </div>
+
+  <mat-menu #actionsMenu="matMenu">
+    <button mat-menu-item (click)="open(selected)"><mat-icon>edit</mat-icon>Modifier</button>
+    <button mat-menu-item (click)="remove(selected)"><mat-icon>delete</mat-icon>Supprimer</button>
+  </mat-menu>
+</div>
